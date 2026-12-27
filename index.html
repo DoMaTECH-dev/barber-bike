@@ -156,6 +156,11 @@ h2 .tan{color:var(--tan)}
 .coverflow-dot.active{width:30px;background:var(--tan)}
 
 
+.availability-status{color:var(--muted);font-size:.9rem;font-weight:700;margin:10px 0 0;min-height:1.35em}
+.availability-status.error{color:#eda08e}
+.confirm-btn[disabled]{opacity:.55;cursor:wait}
+.time[disabled]{cursor:not-allowed}
+
 /* CALENDAR */
 .days{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .day{
@@ -659,6 +664,7 @@ a.arrow-fill::before,button.arrow-fill::before{content:"";position:absolute;inse
       <span><i class="lg-sel"></i>Selecionado</span>
     </div>
     <div class="times" id="times" role="radiogroup" aria-label="Horários"></div>
+    <p class="availability-status" id="availability-status" role="status" aria-live="polite">Carregando horários…</p>
 
     <div class="step-label"><span class="step-num">4</span><h3>Seus dados e pagamento</h3></div>
     <div class="form-grid">
@@ -876,6 +882,8 @@ Valeu! — Leandro Carneiro<time>11:41 ✓✓</time></div>
   </div><!-- /device -->
 </div><!-- /stage -->
 
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 (function(){
   "use strict";
@@ -925,20 +933,51 @@ Valeu! — Leandro Carneiro<time>11:41 ✓✓</time></div>
   var state={service:SERVICES[2],day:null,time:null,pay:"Pix"};
 
   function money(v){return "R$ "+v.toFixed(2).replace(".",",");}
-  function hash(str){var h=0;for(var i=0;i<str.length;i++){h=(h*31+str.charCodeAt(i))>>>0;}return h;}
-  function dateKey(d){return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();}
-  function isTaken(day,time){
-    var now=new Date();
-    if(dateKey(day)===dateKey(now)){
-      var parts=time.split(":"),slot=new Date(day);slot.setHours(+parts[0],+parts[1],0,0);
-      if(slot<=now)return true;
+  function pad2(v){return ("0"+v).slice(-2);}
+  function dateKey(d){return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate());}
+  function slotIdFor(day,time){return dateKey(day)+"_"+time;}
+
+  /* FIREBASE — disponibilidade real: coleção pública "slots" (sem dados
+     pessoais); dados do cliente ficam só em "bookings", lidos pelo admin. */
+  var FIREBASE_CONFIG={
+    apiKey:"AIzaSyC0Gv0SvLtNk3OtXKUnrPu2CdBJI0pgcuU",
+    authDomain:"barber-bike.firebaseapp.com",
+    projectId:"barber-bike",
+    storageBucket:"barber-bike.firebasestorage.app",
+    messagingSenderId:"759940480672",
+    appId:"1:759940480672:web:eee965f1ab9d2527c413c5"
+  };
+  var db=null;
+  try{
+    if(window.firebase){
+      if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
+      db=firebase.firestore();
     }
-    return hash(dateKey(day)+"|"+time)%10<4;
+  }catch(err){db=null;}
+  var occupiedSlots={};
+  var availabilityReady=false;
+  var availabilityFailed=false;
+
+  function isPast(day,time){
+    var now=new Date();
+    if(dateKey(day)!==dateKey(now))return false;
+    var parts=time.split(":"),slot=new Date(day);
+    slot.setHours(+parts[0],+parts[1],0,0);
+    return slot<=now;
+  }
+  function isTaken(day,time){
+    return isPast(day,time)||!!occupiedSlots[slotIdFor(day,time)];
   }
   function dayState(day){
     if(day.getDay()===0)return "closed";
     var free=TIMES.some(function(t){return !isTaken(day,t);});
     return free?"open":"full";
+  }
+  function setAvailabilityStatus(text,isError){
+    var el=document.getElementById("availability-status");
+    if(!el)return;
+    el.textContent=text||"";
+    el.classList.toggle("error",!!isError);
   }
 
   /* SERVICES — slide coverflow: tocar/clicar num card traz ele pro meio
@@ -1122,23 +1161,32 @@ Valeu! — Leandro Carneiro<time>11:41 ✓✓</time></div>
   /* DAYS */
   var daysEl=document.getElementById("days");
   var today=new Date();today.setHours(0,0,0,0);
-  var firstOpen=null;
-  for(var i=0;i<14;i++){
-    (function(offset){
-      var d=new Date(today);d.setDate(today.getDate()+offset);
-      var st=dayState(d);
-      var b=document.createElement("button");
-      b.type="button";b.className="day"+(st!=="open"?" "+st:"");
-      b.setAttribute("role","radio");b.setAttribute("aria-checked","false");
-      b.disabled=st!=="open";
-      var label=offset===0?"hoje":WEEKDAYS[d.getDay()];
-      b.innerHTML="<small>"+label+"</small><b>"+d.getDate()+"</b><span>"+MONTHS[d.getMonth()]+"</span>"+
-        (st==="closed"?'<span class="state">Fechado</span>':st==="full"?'<span class="state">Lotado</span>':"");
-      b.setAttribute("aria-label",WEEKDAYS_FULL[d.getDay()]+", "+d.getDate()+" de "+MONTHS[d.getMonth()]+(st==="closed"?", fechado":st==="full"?", lotado":""));
-      if(st==="open"&&!firstOpen)firstOpen={date:d,btn:b};
-      b.addEventListener("click",function(){selectDay(d,b);});
-      daysEl.appendChild(b);
-    })(i);
+  function renderDays(){
+    var selectedKey=state.day?dateKey(state.day):null;
+    var firstOpen=null;
+    daysEl.innerHTML="";
+    for(var i=0;i<14;i++){
+      (function(offset){
+        var d=new Date(today);d.setDate(today.getDate()+offset);
+        var st=dayState(d);
+        var b=document.createElement("button");
+        b.type="button";b.className="day"+(st!=="open"?" "+st:"");
+        b.setAttribute("role","radio");b.setAttribute("aria-checked","false");
+        b.disabled=st!=="open";
+        var label=offset===0?"hoje":WEEKDAYS[d.getDay()];
+        b.innerHTML="<small>"+label+"</small><b>"+d.getDate()+"</b><span>"+MONTHS[d.getMonth()]+"</span>"+
+          (st==="closed"?'<span class="state">Fechado</span>':st==="full"?'<span class="state">Lotado</span>':"");
+        b.setAttribute("aria-label",WEEKDAYS_FULL[d.getDay()]+", "+d.getDate()+" de "+MONTHS[d.getMonth()]+(st==="closed"?", fechado":st==="full"?", lotado":""));
+        if(st==="open"&&!firstOpen)firstOpen={date:d,btn:b};
+        if(selectedKey===dateKey(d)&&st==="open"){
+          b.classList.add("selected");b.setAttribute("aria-checked","true");
+        }
+        b.addEventListener("click",function(){selectDay(d,b);});
+        daysEl.appendChild(b);
+      })(i);
+    }
+    if(!state.day&&firstOpen)selectDay(firstOpen.date,firstOpen.btn);
+    else if(state.day)renderTimes();
   }
 
   /* TIMES */
@@ -1152,8 +1200,10 @@ Valeu! — Leandro Carneiro<time>11:41 ✓✓</time></div>
       var taken=isTaken(state.day,t);
       var b=document.createElement("button");
       b.type="button";b.className="time";b.textContent=t;
-      b.setAttribute("role","radio");b.setAttribute("aria-checked","false");
-      b.disabled=taken;
+      b.setAttribute("role","radio");
+      b.setAttribute("aria-checked",state.time===t&&!taken?"true":"false");
+      if(state.time===t&&!taken)b.classList.add("selected");
+      b.disabled=taken||!availabilityReady;
       b.setAttribute("aria-label",t+(taken?", ocupado":", livre"));
       b.addEventListener("click",function(){
         state.time=t;
@@ -1172,7 +1222,37 @@ Valeu! — Leandro Carneiro<time>11:41 ✓✓</time></div>
     });
     renderTimes();updateSummary();
   }
-  if(firstOpen)selectDay(firstOpen.date,firstOpen.btn);
+  renderDays();
+  (function startAvailability(){
+    if(!db){
+      availabilityFailed=true;
+      setAvailabilityStatus("Não consegui conectar para carregar os horários. Confira sua internet e recarregue a página.",true);
+      renderDays();
+      return;
+    }
+    var endDay=new Date(today);endDay.setDate(today.getDate()+13);
+    db.collection("slots")
+      .where("date",">=",dateKey(today))
+      .where("date","<=",dateKey(endDay))
+      .onSnapshot(function(snapshot){
+        occupiedSlots={};
+        snapshot.forEach(function(doc){
+          var data=doc.data()||{};
+          if(data.status==="booked"||data.status==="blocked")occupiedSlots[doc.id]=true;
+        });
+        availabilityReady=true;
+        availabilityFailed=false;
+        setAvailabilityStatus("Horários atualizados em tempo real.",false);
+        if(state.day&&state.time&&isTaken(state.day,state.time))state.time=null;
+        renderDays();
+        updateSummary();
+      },function(){
+        availabilityReady=false;
+        availabilityFailed=true;
+        setAvailabilityStatus("Não consegui carregar os horários agora. Confira sua internet e recarregue a página.",true);
+        renderDays();
+      });
+  })();
 
   /* PAYMENT */
   document.querySelectorAll(".pay").forEach(function(b){
@@ -1216,38 +1296,115 @@ Valeu! — Leandro Carneiro<time>11:41 ✓✓</time></div>
 
   /* CONFIRM */
   var errorEl=document.getElementById("error");
-  document.getElementById("confirm").addEventListener("click",function(){
+  var confirmBtn=document.getElementById("confirm");
+  var confirming=false;
+  function showError(text){
+    errorEl.textContent=text;
+    errorEl.classList.add("show");
+    errorEl.scrollIntoView({behavior:"smooth",block:"center"});
+  }
+  function setConfirmBusy(busy){
+    confirming=busy;
+    confirmBtn.disabled=busy;
+    confirmBtn.setAttribute("aria-busy",busy?"true":"false");
+    confirmBtn.querySelectorAll(".af-label").forEach(function(label){
+      label.textContent=busy?"Confirmando…":"Confirmar agendamento";
+    });
+  }
+  confirmBtn.addEventListener("click",function(){
+    if(confirming)return;
     var name=document.getElementById("name").value.trim();
     var phone=phoneEl.value.trim();
+    var phoneDigits=phone.replace(/\D/g,"");
     var problems=[];
+    if(!availabilityReady)problems.push(availabilityFailed
+      ? "recarregue a página para carregar os horários"
+      : "aguarde os horários carregarem");
     if(!state.day)problems.push("escolha um dia");
     if(!state.time)problems.push("escolha um horário livre (verde-musgo)");
-    if(name.length<2)problems.push("informe seu nome");
-    if(phone.replace(/\D/g,"").length<10)problems.push("informe seu WhatsApp com DDD");
+    if(state.day&&state.time&&isTaken(state.day,state.time))problems.push("esse horário acabou de ficar ocupado, escolha outro");
+    if(name.length<2||name.length>80)problems.push("informe seu nome");
+    if(phoneDigits.length<10||phoneDigits.length>11)problems.push("informe seu WhatsApp com DDD");
     if(problems.length){
-      errorEl.textContent="Falta pouco: "+problems.join(", ")+".";
-      errorEl.classList.add("show");
-      errorEl.scrollIntoView({behavior:"smooth",block:"center"});
+      showError("Falta pouco: "+problems.join(", ")+".");
+      return;
+    }
+    if(!db){
+      showError("Não consegui conectar para salvar o agendamento. Confira sua internet e tente de novo.");
       return;
     }
     errorEl.classList.remove("show");
-    var msg="Olá, Bike! Quero agendar um horário ✂🚲\n\n"+
-      "Nome: "+name+"\n"+
-      "WhatsApp: "+phone+"\n"+
-      "Serviço: "+state.service.name+" ("+money(state.service.price)+")\n"+
-      "Dia: "+dayText()+"\n"+
-      "Horário: "+state.time+"\n"+
-      "Pagamento: "+state.pay+"\n\n"+
-      (state.pay==="Pix"
-        ? "Vou pagar no Pix e já mando o comprovante por aqui."
-        : "Vou pagar no cartão, aguardo sua confirmação do agendamento por aqui.");
-    document.getElementById("msg-box").textContent=msg;
-    document.getElementById("success-text").textContent=state.pay==="Pix"
-      ? "Agora é só enviar esta mensagem para o WhatsApp do Bike, pagar no Pix e mandar o comprovante por lá."
-      : "Agora é só enviar esta mensagem para o WhatsApp do Bike e aguardar ele confirmar seu agendamento por lá.";
-    var success=document.getElementById("success");
-    success.classList.add("show");
-    success.scrollIntoView({behavior:"smooth",block:"center"});
+    setConfirmBusy(true);
+
+    var date=dateKey(state.day);
+    var time=state.time;
+    var slotId=slotIdFor(state.day,time);
+    var bookingRef=db.collection("bookings").doc();
+    var slotRef=db.collection("slots").doc(slotId);
+    var booking={
+      name:name,
+      whatsapp:phone,
+      serviceId:state.service.id,
+      serviceName:state.service.name,
+      price:state.service.price,
+      date:date,
+      time:time,
+      payment:state.pay,
+      status:"pending",
+      slotId:slotId,
+      createdAt:firebase.firestore.FieldValue.serverTimestamp()
+    };
+    var slot={
+      date:date,
+      time:time,
+      status:"booked",
+      bookingId:bookingRef.id,
+      createdAt:firebase.firestore.FieldValue.serverTimestamp()
+    };
+
+    db.runTransaction(function(tx){
+      return tx.get(slotRef).then(function(existing){
+        if(existing.exists){
+          var takenError=new Error("slot-taken");
+          takenError.code="barber-bike/slot-taken";
+          throw takenError;
+        }
+        tx.set(bookingRef,booking);
+        tx.set(slotRef,slot);
+      });
+    }).then(function(){
+      occupiedSlots[slotId]=true;
+      var msg="Olá, Bike! Quero agendar um horário ✂🚲\n\n"+
+        "Nome: "+name+"\n"+
+        "WhatsApp: "+phone+"\n"+
+        "Serviço: "+state.service.name+" ("+money(state.service.price)+")\n"+
+        "Dia: "+dayText()+"\n"+
+        "Horário: "+time+"\n"+
+        "Pagamento: "+state.pay+"\n\n"+
+        (state.pay==="Pix"
+          ? "Vou pagar no Pix e já mando o comprovante por aqui."
+          : "Vou pagar no cartão, aguardo sua confirmação do agendamento por aqui.");
+      document.getElementById("msg-box").textContent=msg;
+      document.getElementById("success-text").textContent=state.pay==="Pix"
+        ? "Agora é só enviar esta mensagem para o WhatsApp do Bike, pagar no Pix e mandar o comprovante por lá."
+        : "Agora é só enviar esta mensagem para o WhatsApp do Bike e aguardar ele confirmar seu agendamento por lá.";
+      var success=document.getElementById("success");
+      success.classList.add("show");
+      renderDays();
+      success.scrollIntoView({behavior:"smooth",block:"center"});
+    }).catch(function(err){
+      if(err&&err.code==="barber-bike/slot-taken"){
+        occupiedSlots[slotId]=true;
+        if(state.time===time)state.time=null;
+        renderDays();
+        updateSummary();
+        showError("Esse horário acabou de ser ocupado. Escolha outro horário livre.");
+      }else{
+        showError("Não consegui salvar o agendamento agora. Confira sua internet e tente de novo; se continuar, chame a barbearia no WhatsApp.");
+      }
+    }).then(function(){
+      setConfirmBusy(false);
+    });
   });
 
   /* COPY */

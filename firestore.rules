@@ -1,0 +1,126 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email == 'domatech.dev+barberbike@gmail.com';
+    }
+
+    function validDate(value) {
+      return value is string
+        && value.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function validTime(value) {
+      return value in [
+        '09:00', '09:30', '10:00', '10:30', '11:00', '11:30',
+        '13:00', '13:30', '14:00', '14:30', '15:00', '15:30',
+        '16:00', '16:30', '17:00', '17:30', '18:00', '18:30'
+      ];
+    }
+
+    function validService(data) {
+      return (data.serviceId == 'corte'
+          && data.serviceName == 'Corte'
+          && data.price == 35)
+        || (data.serviceId == 'barba'
+          && data.serviceName == 'Barba'
+          && data.price == 25)
+        || (data.serviceId == 'combo'
+          && data.serviceName == 'Corte + Barba'
+          && data.price == 55);
+    }
+
+    // Booking público válido: só nasce junto do slot correspondente,
+    // na mesma transação (getAfter enxerga o slot recém-criado).
+    function validPublicBooking(bookingId) {
+      let data = request.resource.data;
+      let slot = getAfter(
+        /databases/$(database)/documents/slots/$(data.slotId)
+      ).data;
+      return data.keys().hasOnly([
+          'name', 'whatsapp', 'serviceId', 'serviceName', 'price',
+          'date', 'time', 'payment', 'status', 'slotId', 'createdAt'
+        ])
+        && data.keys().hasAll([
+          'name', 'whatsapp', 'serviceId', 'serviceName', 'price',
+          'date', 'time', 'payment', 'status', 'slotId', 'createdAt'
+        ])
+        && data.name is string
+        && data.name.size() >= 2
+        && data.name.size() <= 80
+        && data.whatsapp is string
+        && data.whatsapp.matches('^\\([0-9]{2}\\) [0-9]{4,5}-[0-9]{4}$')
+        && validService(data)
+        && validDate(data.date)
+        && validTime(data.time)
+        && data.payment in ['Pix', 'Cartão']
+        && data.status == 'pending'
+        && data.slotId == data.date + '_' + data.time
+        && data.createdAt == request.time
+        && slot.date == data.date
+        && slot.time == data.time
+        && slot.status == 'booked'
+        && slot.bookingId == bookingId;
+    }
+
+    // Slot público válido: sem nome/telefone, e só nasce junto do
+    // booking correspondente, na mesma transação.
+    function validPublicSlot(slotId) {
+      let data = request.resource.data;
+      let booking = getAfter(
+        /databases/$(database)/documents/bookings/$(data.bookingId)
+      ).data;
+      return data.keys().hasOnly([
+          'date', 'time', 'status', 'bookingId', 'createdAt'
+        ])
+        && data.keys().hasAll([
+          'date', 'time', 'status', 'bookingId', 'createdAt'
+        ])
+        && validDate(data.date)
+        && validTime(data.time)
+        && data.status == 'booked'
+        && data.bookingId is string
+        && data.bookingId.matches('^[A-Za-z0-9]{20}$')
+        && data.createdAt == request.time
+        && slotId == data.date + '_' + data.time
+        && booking.slotId == slotId
+        && booking.date == data.date
+        && booking.time == data.time
+        && booking.status == 'pending';
+    }
+
+    function validAdminSlot(slotId) {
+      let data = request.resource.data;
+      return data.keys().hasOnly([
+          'date', 'time', 'status', 'bookingId', 'createdAt'
+        ])
+        && validDate(data.date)
+        && validTime(data.time)
+        && data.status in ['booked', 'blocked']
+        && slotId == data.date + '_' + data.time;
+    }
+
+    // Disponibilidade: leitura pública (sem dados pessoais).
+    match /slots/{slotId} {
+      allow get, list: if true;
+      allow create: if validPublicSlot(slotId)
+        || (isAdmin() && validAdminSlot(slotId));
+      allow update: if isAdmin() && validAdminSlot(slotId);
+      allow delete: if isAdmin();
+    }
+
+    // Agendamentos com dados pessoais: público só cria; só o admin lê.
+    match /bookings/{bookingId} {
+      allow create: if validPublicBooking(bookingId);
+      allow get, list, update, delete: if isAdmin();
+    }
+
+    // Todo o resto negado.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

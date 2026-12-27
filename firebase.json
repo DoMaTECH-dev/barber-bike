@@ -1,1 +1,1 @@
-{"hosting":{"ignore":["firebase.json","**/.*","**/node_modules/**","README.md","**/*.md"],"public":"."}}
+{"firestore":{"rules":"firestore.rules"},"hosting":{"ignore":["firebase.json","firestore.rules","**/.*","**/node_modules/**","README.md","**/*.md"],"public":"."}}

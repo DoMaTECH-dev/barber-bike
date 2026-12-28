@@ -709,6 +709,7 @@ a.arrow-fill::before,button.arrow-fill::before{content:"";position:absolute;inse
       <h3>✅ Agendamento pronto!</h3>
       <p id="success-text"></p>
       <div class="msg-box" id="msg-box"></div>
+      <a class="copy-btn arrow-fill" id="send-wa" href="https://wa.me/5547992661618" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none">Enviar para o WhatsApp do Bike</a>
       <button type="button" class="copy-btn arrow-fill" id="copy-msg">Copiar mensagem para o WhatsApp</button>
     </div>
     </div><!-- /book-side -->
@@ -1385,6 +1386,7 @@ Valeu! — Leandro Carneiro<time>11:41 ✓✓</time></div>
           ? "Vou pagar no Pix e já mando o comprovante por aqui."
           : "Vou pagar no cartão, aguardo sua confirmação do agendamento por aqui.");
       document.getElementById("msg-box").textContent=msg;
+      document.getElementById("send-wa").href="https://wa.me/5547992661618?text="+encodeURIComponent(msg);
       document.getElementById("success-text").textContent=state.pay==="Pix"
         ? "Agora é só enviar esta mensagem para o WhatsApp do Bike, pagar no Pix e mandar o comprovante por lá."
         : "Agora é só enviar esta mensagem para o WhatsApp do Bike e aguardar ele confirmar seu agendamento por lá.";

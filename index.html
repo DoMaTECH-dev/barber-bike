@@ -582,9 +582,8 @@ a.arrow-fill::before,button.arrow-fill::before{content:"";position:absolute;inse
     <p>O cliente abre no celular, escolhe o serviço, o dia e um horário livre — e a mensagem chega pronta no WhatsApp do Bike.</p>
     <ul>
       <li>Horário <b>verde-musgo</b> = livre · <b>vermelho</b> = ocupado ou fechado</li>
-      <li><b>Pix:</b> o cliente manda o comprovante no WhatsApp depois de agendar</li>
+      <li><b>Pix:</b> o horário já fica agendado na hora, sem aprovação; o cliente manda o comprovante no WhatsApp</li>
       <li><b>Cartão:</b> o cliente aguarda a confirmação do Bike no WhatsApp</li>
-      <li>Quem chamar direto no WhatsApp recebe a mensagem automática direcionando para agendar online</li>
     </ul>
     <p class="hint"><b>Teste aí:</b> role dentro do telefone e faça um agendamento — funciona de verdade.</p>
   </aside>
@@ -612,7 +611,7 @@ a.arrow-fill::before,button.arrow-fill::before{content:"";position:absolute;inse
     </div>
     <nav class="header-nav" aria-label="Navegação principal">
       <a href="#agendar">Serviços e valores</a>
-      <a href="#whatsapp">Como funciona</a>
+      <a href="#agendar">Como funciona</a>
     </nav>
   </div>
 </header>
@@ -626,7 +625,7 @@ a.arrow-fill::before,button.arrow-fill::before{content:"";position:absolute;inse
       <p>Com <b>Leandro Carneiro</b>, você agenda online: escolhe o serviço, o dia e o horário livre, sem ficar esperando resposta no WhatsApp.</p>
       <div class="hero-actions">
         <a class="btn-primary arrow-fill" href="#agendar">Agendar meu horário</a>
-        <a class="btn-ghost arrow-fill" href="#whatsapp">Como funciona</a>
+        <a class="btn-ghost arrow-fill" href="#agendar">Como funciona</a>
       </div>
     </div>
   </div>
@@ -681,7 +680,7 @@ a.arrow-fill::before,button.arrow-fill::before{content:"";position:absolute;inse
     <div class="pay-grid" style="margin-top:16px" role="radiogroup" aria-label="Forma de pagamento">
       <button type="button" class="pay selected" data-pay="Pix" role="radio" aria-checked="true">
         <h4><span class="dot"></span>Pagar no Pix</h4>
-        <p>Paga pelo Pix e manda o comprovante no WhatsApp do Bike depois de agendar.</p>
+        <p>Pague no Pix e toque em agendar: o horário já fica reservado na hora. Depois, envie o comprovante pelo WhatsApp.</p>
       </button>
       <button type="button" class="pay" data-pay="Cartão" role="radio" aria-checked="false">
         <h4><span class="dot"></span>Pagar no cartão</h4>
@@ -701,105 +700,20 @@ a.arrow-fill::before,button.arrow-fill::before{content:"";position:absolute;inse
         <div class="row total"><dt>Total</dt><dd id="sum-total">—</dd></div>
       </dl>
       <div class="error" id="error" role="alert"></div>
-      <button type="button" class="confirm-btn arrow-fill" id="confirm">Confirmar agendamento</button>
-      <p class="confirm-note">Ao confirmar, a mensagem vai pronta para o WhatsApp do Bike. Seus dados são usados só para o agendamento, conforme a <button type="button" class="footer-link" data-legal="privacidade">Política de Privacidade (LGPD)</button>.</p>
+      <button type="button" class="confirm-btn arrow-fill" id="confirm">Já paguei no Pix — agendar</button>
+      <p class="confirm-note"><span id="confirm-note-text">Ao tocar em agendar, seu horário já fica reservado e entra na agenda do Bike. Depois, envie o comprovante do Pix pelo WhatsApp.</span> Seus dados são usados só para o agendamento, conforme a <button type="button" class="footer-link" data-legal="privacidade">Política de Privacidade (LGPD)</button>.</p>
     </div>
 
     <div class="success" id="success">
-      <h3>✅ Agendamento pronto!</h3>
+      <h3 id="success-title">✅ Agendado com sucesso!</h3>
       <p id="success-text"></p>
       <div class="msg-box" id="msg-box"></div>
-      <a class="copy-btn arrow-fill" id="send-wa" href="https://wa.me/5549991001798" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none">Enviar para o WhatsApp do Bike</a>
+      <a class="copy-btn arrow-fill" id="send-wa" href="https://wa.me/5549991001798" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none">Enviar comprovante no WhatsApp</a>
     </div>
     </div><!-- /book-side -->
     </div><!-- /book-layout -->
   </section>
 
-  <section id="whatsapp">
-    <h2>Chamou no <span class="tan">WhatsApp?</span></h2>
-    <p class="section-sub">Quem chamar o Bike direto no WhatsApp recebe esta resposta automática, direcionando para o agendamento online.</p>
-    <div class="wpp-grid">
-      <div class="phone" aria-label="Exemplo da conversa no WhatsApp">
-        <svg class="phone-bg" aria-hidden="true" focusable="false">
-          <defs>
-            <clipPath id="pole-clip"><rect x="0" y="0" width="22" height="54" rx="11"/></clipPath>
-            <pattern id="barber-wallpaper" width="198" height="198" patternUnits="userSpaceOnUse" patternTransform="rotate(-4)">
-              <g fill="none" stroke="#d9a05b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity=".28">
-                <!-- tesoura -->
-                <g transform="translate(14 10) rotate(-16 28 28)">
-                  <circle cx="14" cy="44" r="8"/><circle cx="42" cy="44" r="8"/>
-                  <path d="M20 37 L45 5 M36 37 L11 5"/>
-                  <circle cx="28" cy="23" r="2.2" fill="#d9a05b" stroke="none"/>
-                </g>
-                <!-- bigode -->
-                <g transform="translate(108 16) scale(.82)" opacity=".85">
-                  <path d="M42 22 C36 12 24 8 14 13 C5 17 0 24 -2 21 C1 32 10 38 20 36 C29 34 37 29 42 28 C47 29 55 34 64 36 C74 38 83 32 86 21 C84 24 79 17 70 13 C60 8 48 12 42 22 Z"
-                        fill="#d9a05b" stroke="none"/>
-                </g>
-                <!-- poste de barbearia -->
-                <g transform="translate(86 58)">
-                  <circle cx="11" cy="-4" r="4"/>
-                  <g clip-path="url(#pole-clip)">
-                    <rect x="0" y="0" width="22" height="54" fill="rgba(217,160,91,.10)" stroke="none"/>
-                    <path d="M-4 12 L26 -4 M-4 28 L26 12 M-4 44 L26 28 M-4 60 L26 44" stroke="#c96a35"/>
-                  </g>
-                  <rect x="0" y="0" width="22" height="54" rx="11"/>
-                  <circle cx="11" cy="58" r="4"/>
-                </g>
-                <!-- pente -->
-                <g transform="translate(12 116) rotate(10 34 18)">
-                  <rect x="0" y="0" width="68" height="14" rx="5"/>
-                  <path d="M7 14 V36 M16 14 V36 M25 14 V36 M34 14 V36 M43 14 V36 M52 14 V36 M61 14 V36"/>
-                </g>
-                <!-- navalha -->
-                <g transform="translate(116 106) rotate(-12 42 22)">
-                  <path d="M2 8 H56 L66 20 H12 Z"/>
-                  <path d="M8 15 H60" opacity=".7"/>
-                  <path d="M60 18 L84 44" stroke-width="5"/>
-                  <circle cx="59" cy="17" r="3" fill="#d9a05b" stroke="none"/>
-                </g>
-                <!-- bicicleta -->
-                <g transform="translate(66 148) scale(.62)" opacity=".8">
-                  <circle cx="18" cy="32" r="16"/><circle cx="74" cy="32" r="16"/>
-                  <path d="M18 32 L38 10 L62 13 L74 32 M38 10 L46 32 L18 32 M46 32 L62 13 M62 13 L66 4 M58 2 Q66 -2 71 3 M36 10 L35 4 M28 3 H42"/>
-                </g>
-                <!-- detalhes soltos -->
-                <path d="M176 78 v12 M170 84 h12" opacity=".7"/>
-                <path d="M30 82 v10 M25 87 h10" opacity=".6"/>
-                <circle cx="182" cy="162" r="3" fill="#c96a35" stroke="none" opacity=".8"/>
-                <circle cx="52" cy="178" r="2.6" fill="#d9a05b" stroke="none" opacity=".8"/>
-                <circle cx="150" cy="70" r="2.4" fill="#d9a05b" stroke="none" opacity=".7"/>
-              </g>
-            </pattern>
-          </defs>
-          <rect width="100%" height="100%" fill="url(#barber-wallpaper)"/>
-        </svg>
-        <div class="phone-head">
-          <span class="avatar" aria-hidden="true"><svg class="logo-svg" viewBox="0 0 240 240"><use href="#bike-barber-logo"/></svg></span>
-          <div><b>Barber Bike</b><small>online</small></div>
-        </div>
-        <div class="bubble in">Oi! Queria cortar o cabelo sábado, tem horário?<time>11:41</time></div>
-        <div class="bubble out" id="auto-msg">Olá! Aqui é o Barber Bike ✂🚲
-
-Para agendar, é só entrar no nosso app de agendamento e escolher o serviço, o dia e o horário que ficam melhor para você:
-👉 Toque aqui para agendar
-
-Pagou no Pix? Manda o comprovante aqui depois de agendar.
-Vai pagar no cartão? Aguarda que eu confirmo seu agendamento por aqui mesmo.
-
-Valeu! — Leandro Carneiro<time>11:41 ✓✓</time></div>
-      </div>
-      <div class="wpp-copy">
-        <p>É esta a mensagem automática do WhatsApp Business do Leandro:</p>
-        <ul>
-          <li>Quem chamar no WhatsApp é direcionado para <b>agendar no app</b>;</li>
-          <li>Quem pagar no <b>Pix</b> manda o <b>comprovante</b> no WhatsApp depois;</li>
-          <li>Quem pagar no <b>cartão</b> aguarda a <b>confirmação</b> do Bike no WhatsApp.</li>
-        </ul>
-        <button type="button" class="copy-btn arrow-fill" id="copy-auto">Copiar mensagem automática</button>
-      </div>
-    </div>
-  </section>
 
 </main>
 
@@ -819,7 +733,7 @@ Valeu! — Leandro Carneiro<time>11:41 ✓✓</time></div>
         <ul>
           <li><a class="footer-link" href="#agendar">Agendar horário</a></li>
           <li><a class="footer-link" href="#agendar">Serviços e valores</a></li>
-          <li><a class="footer-link" href="#whatsapp">Como funciona</a></li>
+          <li><a class="footer-link" href="#agendar">Como funciona</a></li>
         </ul>
       </nav>
       <div class="footer-col">
@@ -1291,6 +1205,14 @@ Valeu! — Leandro Carneiro<time>11:41 ✓✓</time></div>
     document.getElementById("bar-sub").textContent=state.day
       ? dayText()+(state.time?" às "+state.time:" · escolha o horário")
       : "Escolha serviço, dia e horário";
+    var confirmEl=document.getElementById("confirm");
+    if(confirmEl)confirmEl.querySelectorAll(".af-label").forEach(function(label){
+      label.textContent=state.pay==="Pix"?"Já paguei no Pix — agendar":"Confirmar agendamento";
+    });
+    var noteEl=document.getElementById("confirm-note-text");
+    if(noteEl)noteEl.textContent=state.pay==="Pix"
+      ? "Ao tocar em agendar, seu horário já fica reservado e entra na agenda do Bike. Depois, envie o comprovante do Pix pelo WhatsApp."
+      : "Ao confirmar, a mensagem vai pronta para o WhatsApp do Bike e ele confirma seu agendamento por lá.";
   }
   updateSummary();
 
@@ -1308,7 +1230,7 @@ Valeu! — Leandro Carneiro<time>11:41 ✓✓</time></div>
     confirmBtn.disabled=busy;
     confirmBtn.setAttribute("aria-busy",busy?"true":"false");
     confirmBtn.querySelectorAll(".af-label").forEach(function(label){
-      label.textContent=busy?"Confirmando…":"Confirmar agendamento";
+      label.textContent=busy?"Confirmando…":(state.pay==="Pix"?"Já paguei no Pix — agendar":"Confirmar agendamento");
     });
   }
   confirmBtn.addEventListener("click",function(){
@@ -1350,7 +1272,7 @@ Valeu! — Leandro Carneiro<time>11:41 ✓✓</time></div>
       date:date,
       time:time,
       payment:state.pay,
-      status:"pending",
+      status:state.pay==="Pix"?"confirmed":"pending",
       slotId:slotId,
       createdAt:firebase.firestore.FieldValue.serverTimestamp()
     };
@@ -1382,13 +1304,18 @@ Valeu! — Leandro Carneiro<time>11:41 ✓✓</time></div>
         "Horário: "+time+"\n"+
         "Pagamento: "+state.pay+"\n\n"+
         (state.pay==="Pix"
-          ? "Vou pagar no Pix e já mando o comprovante por aqui."
+          ? "Já paguei no Pix e segue o comprovante por aqui. Meu horário já está agendado pelo site."
           : "Vou pagar no cartão, aguardo sua confirmação do agendamento por aqui.");
       document.getElementById("msg-box").textContent=msg;
       document.getElementById("send-wa").href="https://wa.me/5549991001798?text="+encodeURIComponent(msg);
+      document.getElementById("success-title").textContent=state.pay==="Pix"
+        ? "✅ Agendado com sucesso!" : "✅ Agendamento pronto!";
       document.getElementById("success-text").textContent=state.pay==="Pix"
-        ? "Agora é só enviar esta mensagem para o WhatsApp do Bike, pagar no Pix e mandar o comprovante por lá."
+        ? "Seu horário de "+state.service.name+" está agendado para "+dayText()+" às "+state.time+". Não precisa esperar aprovação: toque no botão abaixo para enviar os dados ao Bike no WhatsApp junto com o comprovante do Pix."
         : "Agora é só enviar esta mensagem para o WhatsApp do Bike e aguardar ele confirmar seu agendamento por lá.";
+      document.getElementById("send-wa").querySelectorAll(".af-label").forEach(function(label){
+        label.textContent=state.pay==="Pix"?"Enviar comprovante no WhatsApp":"Enviar para o WhatsApp do Bike";
+      });
       var success=document.getElementById("success");
       success.classList.add("show");
       renderDays();
@@ -1432,11 +1359,6 @@ Valeu! — Leandro Carneiro<time>11:41 ✓✓</time></div>
       document.body.removeChild(ta);
     }
   }
-  document.getElementById("copy-auto").addEventListener("click",function(){
-    var bubble=document.getElementById("auto-msg").cloneNode(true);
-    var time=bubble.querySelector("time");if(time)time.remove();
-    copyText(bubble.textContent.trim(),this);
-  });
 
   /* RODAPÉ / LEGAL: ano automático + janelas de Privacidade (LGPD) e Termos */
   var yearEl=document.getElementById("footer-year");

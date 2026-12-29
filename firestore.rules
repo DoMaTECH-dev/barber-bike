@@ -57,7 +57,8 @@ service cloud.firestore {
         && validDate(data.date)
         && validTime(data.time)
         && data.payment in ['Pix', 'Cartão']
-        && data.status == 'pending'
+        && ((data.payment == 'Pix' && data.status == 'confirmed')
+          || (data.payment == 'Cartão' && data.status == 'pending'))
         && data.slotId == data.date + '_' + data.time
         && data.createdAt == request.time
         && slot.date == data.date
@@ -89,7 +90,7 @@ service cloud.firestore {
         && booking.slotId == slotId
         && booking.date == data.date
         && booking.time == data.time
-        && booking.status == 'pending';
+        && booking.status in ['pending', 'confirmed'];
     }
 
     function validAdminSlot(slotId) {

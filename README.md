@@ -1,7 +1,7 @@
 # Barber Bike
 
 Site de agendamento da Barber Bike — Leandro Carneiro.
-Desenvolvido por DoMa Tech.
+Desenvolvido por MaDo-Tech.
 
 - Site do cliente: `index.html` (sem login; disponibilidade real via Firestore)
 - Admin do barbeiro: repositório separado `DoMaTECH-dev/barber-bike-admin`

@@ -162,14 +162,14 @@ h2 .tan{color:var(--tan)}
 .time[disabled]{cursor:not-allowed}
 
 /* CALENDAR */
-.days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
 .day{
   background:linear-gradient(160deg,var(--card2),var(--card) 70%);border:2px solid var(--line);border-radius:14px;color:var(--text);
-  padding:7px 2px;text-align:center;line-height:1.1;min-height:64px;
+  padding:4px 1px;text-align:center;line-height:1.05;min-height:50px;border-radius:10px;
 }
-.day small{display:block;color:var(--muted);font-weight:800;font-size:.7rem;text-transform:uppercase;letter-spacing:.06em}
-.day b{font-size:1.05rem}
-.day span{display:block;font-size:.72rem;color:var(--muted);font-weight:700}
+.day small{display:block;color:var(--muted);font-weight:800;font-size:.58rem;text-transform:uppercase;letter-spacing:.06em}
+.day b{font-size:.95rem}
+.day span{display:block;font-size:.6rem;color:var(--muted);font-weight:700}
 .day.selected{border-color:var(--tan);background:var(--tan);color:var(--tan-dark)}
 .day.selected small,.day.selected span{color:#5c3d17}
 .day.full,.day.closed{background:var(--red-bg);border-color:rgba(207,90,69,.5);color:#eda08e;cursor:not-allowed}

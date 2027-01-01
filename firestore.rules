@@ -119,6 +119,10 @@ service cloud.firestore {
       allow get, list, update, delete: if isAdmin();
     }
 
+    match /receipts/{receiptId} {
+      allow get, list, create, update, delete: if isAdmin();
+    }
+
     // Todo o resto negado.
     match /{document=**} {
       allow read, write: if false;

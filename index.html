@@ -162,13 +162,13 @@ h2 .tan{color:var(--tan)}
 .time[disabled]{cursor:not-allowed}
 
 /* CALENDAR */
-.days{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
 .day{
   background:linear-gradient(160deg,var(--card2),var(--card) 70%);border:2px solid var(--line);border-radius:14px;color:var(--text);
-  padding:10px 4px;text-align:center;line-height:1.15;
+  padding:7px 2px;text-align:center;line-height:1.1;min-height:64px;
 }
 .day small{display:block;color:var(--muted);font-weight:800;font-size:.7rem;text-transform:uppercase;letter-spacing:.06em}
-.day b{font-size:1.25rem}
+.day b{font-size:1.05rem}
 .day span{display:block;font-size:.72rem;color:var(--muted);font-weight:700}
 .day.selected{border-color:var(--tan);background:var(--tan);color:var(--tan-dark)}
 .day.selected small,.day.selected span{color:#5c3d17}

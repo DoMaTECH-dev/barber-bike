@@ -881,7 +881,7 @@ a.arrow-fill::before,button.arrow-fill::before{content:"";position:absolute;inse
     return isPast(day,time)||!!occupiedSlots[slotIdFor(day,time)];
   }
   function dayState(day){
-    if(day.getDay()===0)return "closed";
+    if(day<today||day.getDay()===0)return "closed";
     var free=TIMES.some(function(t){return !isTaken(day,t);});
     return free?"open":"full";
   }
@@ -1077,15 +1077,16 @@ a.arrow-fill::before,button.arrow-fill::before{content:"";position:absolute;inse
     var selectedKey=state.day?dateKey(state.day):null;
     var firstOpen=null;
     daysEl.innerHTML="";
-    for(var i=0;i<14;i++){
+    var monthDays=new Date(today.getFullYear(),today.getMonth()+1,0).getDate();
+    for(var i=0;i<monthDays;i++){
       (function(offset){
-        var d=new Date(today);d.setDate(today.getDate()+offset);
+        var d=new Date(today.getFullYear(),today.getMonth(),offset+1);
         var st=dayState(d);
         var b=document.createElement("button");
         b.type="button";b.className="day"+(st!=="open"?" "+st:"");
         b.setAttribute("role","radio");b.setAttribute("aria-checked","false");
         b.disabled=st!=="open";
-        var label=offset===0?"hoje":WEEKDAYS[d.getDay()];
+        var label=dateKey(d)===dateKey(today)?"hoje":WEEKDAYS[d.getDay()];
         b.innerHTML="<small>"+label+"</small><b>"+d.getDate()+"</b><span>"+MONTHS[d.getMonth()]+"</span>"+
           (st==="closed"?'<span class="state">Fechado</span>':st==="full"?'<span class="state">Lotado</span>':"");
         b.setAttribute("aria-label",WEEKDAYS_FULL[d.getDay()]+", "+d.getDate()+" de "+MONTHS[d.getMonth()]+(st==="closed"?", fechado":st==="full"?", lotado":""));
@@ -1142,7 +1143,7 @@ a.arrow-fill::before,button.arrow-fill::before{content:"";position:absolute;inse
       renderDays();
       return;
     }
-    var endDay=new Date(today);endDay.setDate(today.getDate()+13);
+    var endDay=new Date(today.getFullYear(),today.getMonth()+1,0);
     db.collection("slots")
       .where("date",">=",dateKey(today))
       .where("date","<=",dateKey(endDay))
